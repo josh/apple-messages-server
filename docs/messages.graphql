@@ -1,0 +1,535 @@
+type Query {
+  """
+  Chats, the most recently active first unless ordered otherwise.
+  """
+  chats(
+    """
+    From 1 through 100.
+    """
+    limit: Int! = 50
+    offset: Int! = 0
+    filter: ChatFilter
+    orderBy: ChatOrder
+  ): ChatPage
+
+  """
+  Find a chat by its ID; null when missing.
+  """
+  chat(id: ID!): Chat
+
+  """
+  Messages in every chat, newest first unless ordered otherwise.
+  """
+  messages(
+    """
+    From 1 through 100.
+    """
+    limit: Int! = 50
+    offset: Int! = 0
+    filter: MessageFilter
+    orderBy: MessageOrder
+  ): MessagePage
+
+  """
+  Find a message by its ID; null when missing.
+  """
+  message(id: ID!): Message
+
+  """
+  Counts across the whole history.
+  """
+  summary: Summary
+}
+
+input ChatFilter {
+  """
+  Text in the group's name, or in a participant's contact name or address. Ignores case and accents. Needs Contacts access.
+  """
+  query: String
+
+  """
+  Chats of any of these kinds.
+  """
+  kinds: [ChatKind!]
+
+  """
+  Chats that last used any of these services, such as iMessage.
+  """
+  services: [String!]
+
+  """
+  Chats with any of these addresses: full E.164 phone numbers or email addresses.
+  """
+  participants: [String!]
+
+  """
+  true for chats with anything unread, tapbacks included; false for the others.
+  """
+  unread: Boolean
+
+  """
+  Newest message at or after this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.
+  """
+  activeFrom: String
+
+  """
+  Newest message before this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.
+  """
+  activeBefore: String
+}
+
+enum ChatKind {
+  """
+  A chat with one other person.
+  """
+  DIRECT
+
+  """
+  A group chat.
+  """
+  GROUP
+}
+
+input ChatOrder {
+  """
+  What to sort by.
+  """
+  field: ChatSortField!
+
+  """
+  ASC by default when orderBy is given.
+  """
+  direction: SortDirection
+}
+
+enum ChatSortField {
+  """
+  When the newest message was sent.
+  """
+  LAST_MESSAGE_DATE
+
+  """
+  The number of unread messages; ties put the newest chat first.
+  """
+  UNREAD_COUNT
+}
+
+enum SortDirection {
+  """
+  Smallest or earliest first.
+  """
+  ASC
+
+  """
+  Largest or latest first.
+  """
+  DESC
+}
+
+type ChatPage {
+  """
+  Chats on this page.
+  """
+  items: [Chat!]!
+
+  """
+  Number of chats that match, on every page.
+  """
+  totalCount: Int!
+  pageInfo: PageInfo!
+}
+
+"""
+A conversation with one person or a group.
+"""
+type Chat {
+  """
+  The chat's GUID, as Messages stores it.
+  """
+  id: ID!
+
+  """
+  DIRECT for a chat with one other person, GROUP otherwise.
+  """
+  kind: ChatKind!
+
+  """
+  The service the chat last used, such as iMessage, SMS, or RCS.
+  """
+  service: String!
+
+  """
+  The name given to a group; absent when nobody named it.
+  """
+  name: String
+
+  """
+  What to call the chat: its name, else its participants by contact name or address.
+  """
+  title: String
+
+  """
+  Everyone in the chat except the user.
+  """
+  participants: [Handle!]!
+
+  """
+  Received messages and tapbacks the user has not read, as Messages counts them.
+  """
+  unreadCount: Int!
+
+  """
+  When the newest message was sent; absent in an empty chat.
+  """
+  lastMessageDate: DateTime
+
+  """
+  The newest message; absent in an empty chat.
+  """
+  lastMessage: Message
+
+  """
+  Messages in this chat, newest first unless ordered otherwise.
+  """
+  messages(
+    """
+    From 1 through 100.
+    """
+    limit: Int! = 50
+    offset: Int! = 0
+    filter: MessageFilter
+    orderBy: MessageOrder
+  ): MessagePage
+}
+
+"""
+An address that sends or receives messages.
+"""
+type Handle {
+  """
+  The phone number in E.164 form, email address, or short code.
+  """
+  id: ID!
+
+  """
+  The service this address was used on.
+  """
+  service: String!
+
+  """
+  The contact with this address; null when Contacts has none.
+  """
+  contact: Contact
+}
+
+"""
+A stored card in Contacts.
+"""
+type Contact {
+  """
+  The stored card's identifier, as CNContact.identifier reports it.
+  """
+  id: ID!
+
+  """
+  The name as Contacts formats it.
+  """
+  name: String!
+}
+
+"""
+RFC 3339 timestamp with an explicit offset, serialized in UTC.
+"""
+scalar DateTime
+
+"""
+One message. Tapbacks are its reactions, not messages.
+"""
+type Message {
+  """
+  The message's GUID, as Messages stores it.
+  """
+  id: ID!
+
+  """
+  Who sent the message; absent when the user did.
+  """
+  sender: Handle
+
+  """
+  Whether the user sent the message.
+  """
+  isFromMe: Boolean!
+
+  """
+  The text, without formatting; absent for a message of attachments alone and an unsent one.
+  """
+  text: String
+
+  """
+  The subject line, when one was sent.
+  """
+  subject: String
+
+  """
+  The service that carried the message, such as iMessage, SMS, or RCS.
+  """
+  service: String!
+
+  """
+  When the message was sent.
+  """
+  date: DateTime!
+
+  """
+  When the message was read: by the user if received, by the recipient if sent. Absent when unknown, as it is for a recipient who sends no read receipts.
+  """
+  dateRead: DateTime
+
+  """
+  When the message was delivered; often absent.
+  """
+  dateDelivered: DateTime
+
+  """
+  When the message was last edited or unsent.
+  """
+  dateEdited: DateTime
+
+  """
+  Whether the user read a received message, or a read receipt arrived for a sent one.
+  """
+  isRead: Boolean!
+
+  """
+  Whether the sender took the message back.
+  """
+  isUnsent: Boolean!
+
+  """
+  Tapbacks on the message, oldest first, without the ones taken back.
+  """
+  reactions: [Reaction!]!
+
+  """
+  Files sent with the message. Their content is not served.
+  """
+  attachments: [Attachment!]!
+
+  """
+  The chat the message belongs to.
+  """
+  chat: Chat
+
+  """
+  The message this one replies to inline; null when it no longer exists.
+  """
+  replyTo: Message
+}
+
+"""
+A tapback.
+"""
+type Reaction {
+  """
+  Which tapback it is.
+  """
+  kind: ReactionKind!
+
+  """
+  The emoji of an EMOJI tapback.
+  """
+  emoji: String
+
+  """
+  Who reacted; absent when the user did.
+  """
+  sender: Handle
+
+  """
+  Whether the user reacted.
+  """
+  isFromMe: Boolean!
+
+  """
+  When the reaction was sent.
+  """
+  date: DateTime!
+}
+
+enum ReactionKind {
+  LOVE
+  LIKE
+  DISLIKE
+  LAUGH
+  EMPHASIZE
+  QUESTION
+
+  """
+  Any other emoji, given in emoji.
+  """
+  EMOJI
+
+  """
+  A sticker sent as a tapback.
+  """
+  STICKER
+
+  """
+  A tapback this server does not know.
+  """
+  UNKNOWN
+}
+
+"""
+A file sent with a message, described but not served.
+"""
+type Attachment {
+  """
+  The attachment's GUID, as Messages stores it.
+  """
+  id: ID!
+
+  """
+  The file name.
+  """
+  name: String
+
+  """
+  The MIME type, when Messages knows it.
+  """
+  mimeType: String
+
+  """
+  The size in bytes.
+  """
+  size: Float!
+
+  """
+  Whether it is a sticker.
+  """
+  isSticker: Boolean!
+}
+
+input MessageFilter {
+  """
+  Text anywhere in the message. Ignores case and accents.
+  """
+  query: String
+
+  """
+  Messages in any of these chats, by ID.
+  """
+  chatIds: [ID!]
+
+  """
+  Received messages from any of these addresses: full E.164 phone numbers or email addresses.
+  """
+  senders: [String!]
+
+  """
+  true for messages the user sent, false for received ones.
+  """
+  isFromMe: Boolean
+
+  """
+  true for received messages the user has not read, false for all others.
+  """
+  unread: Boolean
+
+  """
+  Whether the message has attachments.
+  """
+  hasAttachments: Boolean
+
+  """
+  Sent at or after this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.
+  """
+  from: String
+
+  """
+  Sent before this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.
+  """
+  before: String
+}
+
+input MessageOrder {
+  """
+  What to sort by.
+  """
+  field: MessageSortField!
+
+  """
+  ASC by default when orderBy is given.
+  """
+  direction: SortDirection
+}
+
+enum MessageSortField {
+  """
+  When the message was sent.
+  """
+  DATE
+}
+
+type MessagePage {
+  """
+  Messages on this page.
+  """
+  items: [Message!]!
+
+  """
+  Number of messages that match, on every page.
+  """
+  totalCount: Int!
+  pageInfo: PageInfo!
+}
+
+type PageInfo {
+  offset: Int!
+  limit: Int!
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+}
+
+"""
+Counts across the whole history.
+"""
+type Summary {
+  """
+  Chats in the history, empty ones included.
+  """
+  chats: Int!
+
+  """
+  Messages in those chats.
+  """
+  messages: Int!
+
+  """
+  Chats with anything unread.
+  """
+  unreadChats: Int!
+
+  """
+  Received messages and tapbacks the user has not read, as Messages counts them.
+  """
+  unreadMessages: Int!
+}
+
+type Mutation {
+  """
+  Mark a chat read or unread and return it as Messages then has it. This opens the chat in Messages, launching it when needed. Marking read can send the sender a read receipt, which cannot be taken back. A chat already in that state is left alone.
+  """
+  updateChat(id: ID!, patch: ChatPatch!): Chat
+}
+
+"""
+Fields to change; at least one.
+"""
+input ChatPatch {
+  """
+  false marks everything in the chat read. true marks the chat unread, as Mark as Unread does in Messages: its last received message or tapback becomes unread.
+  """
+  unread: Boolean
+}

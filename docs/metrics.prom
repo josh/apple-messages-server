@@ -1,0 +1,57 @@
+# Synthetic exposition example; values are illustrative.
+# HELP process_start_time_seconds Start time of the process since the Unix epoch; a change is a restart.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1795570000
+# HELP messages_http_requests_total HTTP requests answered, by route and status code.
+# TYPE messages_http_requests_total counter
+messages_http_requests_total{route="/graphql",code="200"} 12
+messages_http_requests_total{route="/mcp",code="200"} 7
+messages_http_requests_total{route="/metrics",code="200"} 30
+messages_http_requests_total{route="other",code="404"} 1
+# HELP messages_main_actor_heartbeat_age_seconds Seconds since the main actor last ran a watchdog heartbeat; the process exits past 120.
+# TYPE messages_main_actor_heartbeat_age_seconds gauge
+messages_main_actor_heartbeat_age_seconds 4.5
+# HELP messages_authorization_pending 1 while the startup Contacts access request has not been answered; names are unavailable meanwhile.
+# TYPE messages_authorization_pending gauge
+messages_authorization_pending 0
+# HELP messages_contacts_access_granted 1 when macOS grants this process access to Contacts; without it handles have no names.
+# TYPE messages_contacts_access_granted gauge
+messages_contacts_access_granted 1
+# HELP messages_accessibility_granted 1 when macOS lets this process use the Messages menus; without it chats cannot be marked read or unread reliably.
+# TYPE messages_accessibility_granted gauge
+messages_accessibility_granted 1
+# HELP messages_database_up 1 when the last background read of the Messages database succeeded and its gauges follow; 0 usually means Full Disk Access is missing.
+# TYPE messages_database_up gauge
+messages_database_up 1
+# HELP messages_observation_timestamp_seconds When the database gauges were read, since the Unix epoch.
+# TYPE messages_observation_timestamp_seconds gauge
+messages_observation_timestamp_seconds 1795570800
+# HELP messages_chats Chats in the history, by kind and the service they last used.
+# TYPE messages_chats gauge
+messages_chats{kind="direct",service="RCS"} 4
+messages_chats{kind="direct",service="SMS"} 20
+messages_chats{kind="direct",service="iMessage"} 30
+messages_chats{kind="group",service="iMessage"} 12
+# HELP messages_messages Messages in the history, by service and direction.
+# TYPE messages_messages gauge
+messages_messages{service="RCS",direction="received"} 40
+messages_messages{service="RCS",direction="sent"} 25
+messages_messages{service="SMS",direction="received"} 300
+messages_messages{service="SMS",direction="sent"} 90
+messages_messages{service="iMessage",direction="received"} 5200
+messages_messages{service="iMessage",direction="sent"} 3100
+# HELP messages_unread_messages Received messages and tapbacks the user has not read.
+# TYPE messages_unread_messages gauge
+messages_unread_messages 3
+# HELP messages_unread_chats Chats with anything unread.
+# TYPE messages_unread_chats gauge
+messages_unread_chats 2
+# HELP messages_attachments Attachments shown in the history.
+# TYPE messages_attachments gauge
+messages_attachments 140
+# HELP messages_handles Distinct addresses in the history.
+# TYPE messages_handles gauge
+messages_handles 75
+# HELP messages_last_message_timestamp_seconds When the newest message was sent, since the Unix epoch.
+# TYPE messages_last_message_timestamp_seconds gauge
+messages_last_message_timestamp_seconds 1795570100

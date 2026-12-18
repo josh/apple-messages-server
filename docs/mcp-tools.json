@@ -1,0 +1,1532 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read Messages chats with their participants and newest message, the most recently active first unless orderBy says otherwise. Use it to find a person's or group's chat, or chats with unread messages. Filters intersect; empty arrays match nothing. Cursor is the next page offset; keep the criteria and limit unchanged across pages. Reading marks nothing as read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "nextCursor from the previous page; omit for the first page.",
+            "type": "string"
+          },
+          "filter": {
+            "additionalProperties": false,
+            "description": "Criteria to match; they intersect.",
+            "properties": {
+              "activeBefore": {
+                "description": "Newest message before this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.",
+                "type": "string"
+              },
+              "activeFrom": {
+                "description": "Newest message at or after this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.",
+                "type": "string"
+              },
+              "kinds": {
+                "description": "Chats of any of these kinds.",
+                "items": {
+                  "enum": ["DIRECT", "GROUP"],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "participants": {
+                "description": "Chats with any of these addresses: full E.164 phone numbers or email addresses.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "query": {
+                "description": "Text in the group's name, or in a participant's contact name or address. Ignores case and accents. Needs Contacts access.",
+                "type": "string"
+              },
+              "services": {
+                "description": "Chats that last used any of these services, such as iMessage.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "unread": {
+                "description": "true for chats with anything unread, tapbacks included; false for the others.",
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Maximum items in the page, from 1 through 100; defaults to 50.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "orderBy": {
+            "additionalProperties": false,
+            "properties": {
+              "direction": {
+                "description": "ASC by default when orderBy is given.",
+                "enum": ["ASC", "DESC"],
+                "type": "string"
+              },
+              "field": {
+                "description": "What to sort by.",
+                "enum": ["LAST_MESSAGE_DATE", "UNREAD_COUNT"],
+                "type": "string"
+              }
+            },
+            "required": ["field"],
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "chats_search",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Chats on this page.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "description": "The chat's GUID, as Messages stores it.",
+                  "type": "string"
+                },
+                "kind": {
+                  "description": "DIRECT for a chat with one other person, GROUP otherwise.",
+                  "enum": ["DIRECT", "GROUP"],
+                  "type": "string"
+                },
+                "lastMessage": {
+                  "additionalProperties": false,
+                  "description": "The newest message; absent in an empty chat.",
+                  "properties": {
+                    "attachments": {
+                      "description": "Files sent with the message. Their content is not served. Omitted when there are none.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "description": "The attachment's GUID, as Messages stores it.",
+                            "type": "string"
+                          },
+                          "isSticker": {
+                            "description": "Whether it is a sticker.",
+                            "type": "boolean"
+                          },
+                          "mimeType": {
+                            "description": "The MIME type, when Messages knows it.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The file name.",
+                            "type": "string"
+                          },
+                          "size": {
+                            "description": "The size in bytes.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": ["id", "size", "isSticker"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "chatId": {
+                      "description": "ID of the chat the message belongs to.",
+                      "type": "string"
+                    },
+                    "chatTitle": {
+                      "description": "What to call that chat: its name, else its participants.",
+                      "type": "string"
+                    },
+                    "date": {
+                      "description": "When the message was sent.",
+                      "type": "string"
+                    },
+                    "dateDelivered": {
+                      "description": "When the message was delivered; often absent.",
+                      "type": "string"
+                    },
+                    "dateEdited": {
+                      "description": "When the message was last edited or unsent.",
+                      "type": "string"
+                    },
+                    "dateRead": {
+                      "description": "When the message was read: by the user if received, by the recipient if sent. Absent when unknown, as it is for a recipient who sends no read receipts.",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "The message's GUID, as Messages stores it.",
+                      "type": "string"
+                    },
+                    "isFromMe": {
+                      "description": "Whether the user sent the message.",
+                      "type": "boolean"
+                    },
+                    "isRead": {
+                      "description": "Whether the user read a received message, or a read receipt arrived for a sent one.",
+                      "type": "boolean"
+                    },
+                    "isUnsent": {
+                      "description": "Whether the sender took the message back. Omitted when the sender did not.",
+                      "type": "boolean"
+                    },
+                    "reactions": {
+                      "description": "Tapbacks on the message, oldest first, without the ones taken back. Omitted when there are none.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "date": {
+                            "description": "When the reaction was sent.",
+                            "type": "string"
+                          },
+                          "emoji": {
+                            "description": "The emoji of an EMOJI tapback.",
+                            "type": "string"
+                          },
+                          "isFromMe": {
+                            "description": "Whether the user reacted.",
+                            "type": "boolean"
+                          },
+                          "kind": {
+                            "description": "Which tapback it is.",
+                            "enum": [
+                              "LOVE",
+                              "LIKE",
+                              "DISLIKE",
+                              "LAUGH",
+                              "EMPHASIZE",
+                              "QUESTION",
+                              "EMOJI",
+                              "STICKER",
+                              "UNKNOWN"
+                            ],
+                            "type": "string"
+                          },
+                          "sender": {
+                            "additionalProperties": false,
+                            "description": "Who reacted; absent when the user did.",
+                            "properties": {
+                              "contactId": {
+                                "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                                "type": "string"
+                              },
+                              "id": {
+                                "description": "The phone number in E.164 form, email address, or short code.",
+                                "type": "string"
+                              },
+                              "name": {
+                                "description": "The name of the contact with this address; omitted when Contacts has none.",
+                                "type": "string"
+                              },
+                              "service": {
+                                "description": "The service this address was used on.",
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "service"],
+                            "type": "object"
+                          }
+                        },
+                        "required": ["kind", "isFromMe", "date"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "replyToId": {
+                      "description": "ID of the message this one replies to inline.",
+                      "type": "string"
+                    },
+                    "sender": {
+                      "additionalProperties": false,
+                      "description": "Who sent the message; absent when the user did.",
+                      "properties": {
+                        "contactId": {
+                          "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                          "type": "string"
+                        },
+                        "id": {
+                          "description": "The phone number in E.164 form, email address, or short code.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "The name of the contact with this address; omitted when Contacts has none.",
+                          "type": "string"
+                        },
+                        "service": {
+                          "description": "The service this address was used on.",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "service"],
+                      "type": "object"
+                    },
+                    "service": {
+                      "description": "The service that carried the message, such as iMessage, SMS, or RCS.",
+                      "type": "string"
+                    },
+                    "subject": {
+                      "description": "The subject line, when one was sent.",
+                      "type": "string"
+                    },
+                    "text": {
+                      "description": "The text, without formatting; absent for a message of attachments alone and an unsent one.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "chatId",
+                    "isFromMe",
+                    "service",
+                    "date",
+                    "isRead"
+                  ],
+                  "type": "object"
+                },
+                "name": {
+                  "description": "The name given to a group; absent when nobody named it.",
+                  "type": "string"
+                },
+                "participants": {
+                  "description": "Everyone in the chat except the user.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "contactId": {
+                        "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "The phone number in E.164 form, email address, or short code.",
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "The name of the contact with this address; omitted when Contacts has none.",
+                        "type": "string"
+                      },
+                      "service": {
+                        "description": "The service this address was used on.",
+                        "type": "string"
+                      }
+                    },
+                    "required": ["id", "service"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "service": {
+                  "description": "The service the chat last used, such as iMessage, SMS, or RCS.",
+                  "type": "string"
+                },
+                "title": {
+                  "description": "What to call the chat: its name, else its participants by contact name or address.",
+                  "type": "string"
+                },
+                "unreadCount": {
+                  "description": "Received messages and tapbacks the user has not read, as Messages counts them.",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "service",
+                "title",
+                "participants",
+                "unreadCount"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Cursor for the next page; omitted on the last page.",
+            "type": "string"
+          },
+          "totalCount": {
+            "description": "Number of chats that match, on every page.",
+            "type": "integer"
+          },
+          "warning": {
+            "description": "Why names are missing from this result; omitted when they are not.",
+            "type": "string"
+          }
+        },
+        "required": ["items", "totalCount"],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read one chat by ID; returns null when absent. For its messages, use messages_search with chatIds.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the chat.",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "chats_get",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "chat": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "The chat's GUID, as Messages stores it.",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "description": "DIRECT for a chat with one other person, GROUP otherwise.",
+                    "enum": ["DIRECT", "GROUP"],
+                    "type": "string"
+                  },
+                  "lastMessage": {
+                    "additionalProperties": false,
+                    "description": "The newest message; absent in an empty chat.",
+                    "properties": {
+                      "attachments": {
+                        "description": "Files sent with the message. Their content is not served. Omitted when there are none.",
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "description": "The attachment's GUID, as Messages stores it.",
+                              "type": "string"
+                            },
+                            "isSticker": {
+                              "description": "Whether it is a sticker.",
+                              "type": "boolean"
+                            },
+                            "mimeType": {
+                              "description": "The MIME type, when Messages knows it.",
+                              "type": "string"
+                            },
+                            "name": {
+                              "description": "The file name.",
+                              "type": "string"
+                            },
+                            "size": {
+                              "description": "The size in bytes.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["id", "size", "isSticker"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "chatId": {
+                        "description": "ID of the chat the message belongs to.",
+                        "type": "string"
+                      },
+                      "chatTitle": {
+                        "description": "What to call that chat: its name, else its participants.",
+                        "type": "string"
+                      },
+                      "date": {
+                        "description": "When the message was sent.",
+                        "type": "string"
+                      },
+                      "dateDelivered": {
+                        "description": "When the message was delivered; often absent.",
+                        "type": "string"
+                      },
+                      "dateEdited": {
+                        "description": "When the message was last edited or unsent.",
+                        "type": "string"
+                      },
+                      "dateRead": {
+                        "description": "When the message was read: by the user if received, by the recipient if sent. Absent when unknown, as it is for a recipient who sends no read receipts.",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "The message's GUID, as Messages stores it.",
+                        "type": "string"
+                      },
+                      "isFromMe": {
+                        "description": "Whether the user sent the message.",
+                        "type": "boolean"
+                      },
+                      "isRead": {
+                        "description": "Whether the user read a received message, or a read receipt arrived for a sent one.",
+                        "type": "boolean"
+                      },
+                      "isUnsent": {
+                        "description": "Whether the sender took the message back. Omitted when the sender did not.",
+                        "type": "boolean"
+                      },
+                      "reactions": {
+                        "description": "Tapbacks on the message, oldest first, without the ones taken back. Omitted when there are none.",
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "date": {
+                              "description": "When the reaction was sent.",
+                              "type": "string"
+                            },
+                            "emoji": {
+                              "description": "The emoji of an EMOJI tapback.",
+                              "type": "string"
+                            },
+                            "isFromMe": {
+                              "description": "Whether the user reacted.",
+                              "type": "boolean"
+                            },
+                            "kind": {
+                              "description": "Which tapback it is.",
+                              "enum": [
+                                "LOVE",
+                                "LIKE",
+                                "DISLIKE",
+                                "LAUGH",
+                                "EMPHASIZE",
+                                "QUESTION",
+                                "EMOJI",
+                                "STICKER",
+                                "UNKNOWN"
+                              ],
+                              "type": "string"
+                            },
+                            "sender": {
+                              "additionalProperties": false,
+                              "description": "Who reacted; absent when the user did.",
+                              "properties": {
+                                "contactId": {
+                                  "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "description": "The phone number in E.164 form, email address, or short code.",
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "description": "The name of the contact with this address; omitted when Contacts has none.",
+                                  "type": "string"
+                                },
+                                "service": {
+                                  "description": "The service this address was used on.",
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["id", "service"],
+                              "type": "object"
+                            }
+                          },
+                          "required": ["kind", "isFromMe", "date"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "replyToId": {
+                        "description": "ID of the message this one replies to inline.",
+                        "type": "string"
+                      },
+                      "sender": {
+                        "additionalProperties": false,
+                        "description": "Who sent the message; absent when the user did.",
+                        "properties": {
+                          "contactId": {
+                            "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The phone number in E.164 form, email address, or short code.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The name of the contact with this address; omitted when Contacts has none.",
+                            "type": "string"
+                          },
+                          "service": {
+                            "description": "The service this address was used on.",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "service"],
+                        "type": "object"
+                      },
+                      "service": {
+                        "description": "The service that carried the message, such as iMessage, SMS, or RCS.",
+                        "type": "string"
+                      },
+                      "subject": {
+                        "description": "The subject line, when one was sent.",
+                        "type": "string"
+                      },
+                      "text": {
+                        "description": "The text, without formatting; absent for a message of attachments alone and an unsent one.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "chatId",
+                      "isFromMe",
+                      "service",
+                      "date",
+                      "isRead"
+                    ],
+                    "type": "object"
+                  },
+                  "name": {
+                    "description": "The name given to a group; absent when nobody named it.",
+                    "type": "string"
+                  },
+                  "participants": {
+                    "description": "Everyone in the chat except the user.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "contactId": {
+                          "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                          "type": "string"
+                        },
+                        "id": {
+                          "description": "The phone number in E.164 form, email address, or short code.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "The name of the contact with this address; omitted when Contacts has none.",
+                          "type": "string"
+                        },
+                        "service": {
+                          "description": "The service this address was used on.",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "service"],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "service": {
+                    "description": "The service the chat last used, such as iMessage, SMS, or RCS.",
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "What to call the chat: its name, else its participants by contact name or address.",
+                    "type": "string"
+                  },
+                  "unreadCount": {
+                    "description": "Received messages and tapbacks the user has not read, as Messages counts them.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "service",
+                  "title",
+                  "participants",
+                  "unreadCount"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chat, or null when absent."
+          },
+          "warning": {
+            "description": "Why names are missing from this result; omitted when they are not.",
+            "type": "string"
+          }
+        },
+        "required": ["chat"],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Mark a chat read or unread and return it as Messages then has it. This opens the chat in Messages, launching it when needed. Marking read can send the sender a read receipt, which cannot be taken back. A chat already in that state is left alone.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the chat.",
+            "type": "string"
+          },
+          "patch": {
+            "additionalProperties": false,
+            "description": "Fields to change; at least one.",
+            "properties": {
+              "unread": {
+                "description": "false marks everything in the chat read. true marks the chat unread, as Mark as Unread does in Messages: its last received message or tapback becomes unread.",
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "type": "object"
+          }
+        },
+        "required": ["id", "patch"],
+        "type": "object"
+      },
+      "name": "chats_update",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "chat": {
+            "additionalProperties": false,
+            "description": "The chat as Messages now has it.",
+            "properties": {
+              "id": {
+                "description": "The chat's GUID, as Messages stores it.",
+                "type": "string"
+              },
+              "kind": {
+                "description": "DIRECT for a chat with one other person, GROUP otherwise.",
+                "enum": ["DIRECT", "GROUP"],
+                "type": "string"
+              },
+              "lastMessage": {
+                "additionalProperties": false,
+                "description": "The newest message; absent in an empty chat.",
+                "properties": {
+                  "attachments": {
+                    "description": "Files sent with the message. Their content is not served. Omitted when there are none.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "description": "The attachment's GUID, as Messages stores it.",
+                          "type": "string"
+                        },
+                        "isSticker": {
+                          "description": "Whether it is a sticker.",
+                          "type": "boolean"
+                        },
+                        "mimeType": {
+                          "description": "The MIME type, when Messages knows it.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "The file name.",
+                          "type": "string"
+                        },
+                        "size": {
+                          "description": "The size in bytes.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["id", "size", "isSticker"],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "chatId": {
+                    "description": "ID of the chat the message belongs to.",
+                    "type": "string"
+                  },
+                  "chatTitle": {
+                    "description": "What to call that chat: its name, else its participants.",
+                    "type": "string"
+                  },
+                  "date": {
+                    "description": "When the message was sent.",
+                    "type": "string"
+                  },
+                  "dateDelivered": {
+                    "description": "When the message was delivered; often absent.",
+                    "type": "string"
+                  },
+                  "dateEdited": {
+                    "description": "When the message was last edited or unsent.",
+                    "type": "string"
+                  },
+                  "dateRead": {
+                    "description": "When the message was read: by the user if received, by the recipient if sent. Absent when unknown, as it is for a recipient who sends no read receipts.",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "The message's GUID, as Messages stores it.",
+                    "type": "string"
+                  },
+                  "isFromMe": {
+                    "description": "Whether the user sent the message.",
+                    "type": "boolean"
+                  },
+                  "isRead": {
+                    "description": "Whether the user read a received message, or a read receipt arrived for a sent one.",
+                    "type": "boolean"
+                  },
+                  "isUnsent": {
+                    "description": "Whether the sender took the message back. Omitted when the sender did not.",
+                    "type": "boolean"
+                  },
+                  "reactions": {
+                    "description": "Tapbacks on the message, oldest first, without the ones taken back. Omitted when there are none.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "date": {
+                          "description": "When the reaction was sent.",
+                          "type": "string"
+                        },
+                        "emoji": {
+                          "description": "The emoji of an EMOJI tapback.",
+                          "type": "string"
+                        },
+                        "isFromMe": {
+                          "description": "Whether the user reacted.",
+                          "type": "boolean"
+                        },
+                        "kind": {
+                          "description": "Which tapback it is.",
+                          "enum": [
+                            "LOVE",
+                            "LIKE",
+                            "DISLIKE",
+                            "LAUGH",
+                            "EMPHASIZE",
+                            "QUESTION",
+                            "EMOJI",
+                            "STICKER",
+                            "UNKNOWN"
+                          ],
+                          "type": "string"
+                        },
+                        "sender": {
+                          "additionalProperties": false,
+                          "description": "Who reacted; absent when the user did.",
+                          "properties": {
+                            "contactId": {
+                              "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                              "type": "string"
+                            },
+                            "id": {
+                              "description": "The phone number in E.164 form, email address, or short code.",
+                              "type": "string"
+                            },
+                            "name": {
+                              "description": "The name of the contact with this address; omitted when Contacts has none.",
+                              "type": "string"
+                            },
+                            "service": {
+                              "description": "The service this address was used on.",
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "service"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["kind", "isFromMe", "date"],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "replyToId": {
+                    "description": "ID of the message this one replies to inline.",
+                    "type": "string"
+                  },
+                  "sender": {
+                    "additionalProperties": false,
+                    "description": "Who sent the message; absent when the user did.",
+                    "properties": {
+                      "contactId": {
+                        "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "The phone number in E.164 form, email address, or short code.",
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "The name of the contact with this address; omitted when Contacts has none.",
+                        "type": "string"
+                      },
+                      "service": {
+                        "description": "The service this address was used on.",
+                        "type": "string"
+                      }
+                    },
+                    "required": ["id", "service"],
+                    "type": "object"
+                  },
+                  "service": {
+                    "description": "The service that carried the message, such as iMessage, SMS, or RCS.",
+                    "type": "string"
+                  },
+                  "subject": {
+                    "description": "The subject line, when one was sent.",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "The text, without formatting; absent for a message of attachments alone and an unsent one.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "chatId",
+                  "isFromMe",
+                  "service",
+                  "date",
+                  "isRead"
+                ],
+                "type": "object"
+              },
+              "name": {
+                "description": "The name given to a group; absent when nobody named it.",
+                "type": "string"
+              },
+              "participants": {
+                "description": "Everyone in the chat except the user.",
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "contactId": {
+                      "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "The phone number in E.164 form, email address, or short code.",
+                      "type": "string"
+                    },
+                    "name": {
+                      "description": "The name of the contact with this address; omitted when Contacts has none.",
+                      "type": "string"
+                    },
+                    "service": {
+                      "description": "The service this address was used on.",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "service"],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "service": {
+                "description": "The service the chat last used, such as iMessage, SMS, or RCS.",
+                "type": "string"
+              },
+              "title": {
+                "description": "What to call the chat: its name, else its participants by contact name or address.",
+                "type": "string"
+              },
+              "unreadCount": {
+                "description": "Received messages and tapbacks the user has not read, as Messages counts them.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "service",
+              "title",
+              "participants",
+              "unreadCount"
+            ],
+            "type": "object"
+          },
+          "warning": {
+            "description": "Why names are missing from this result; omitted when they are not.",
+            "type": "string"
+          }
+        },
+        "required": ["chat"],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read messages in every chat or the ones in chatIds, newest first unless orderBy says otherwise. Tapbacks are listed as reactions on their message. Filters intersect; empty arrays match nothing. Cursor is the next page offset; keep the criteria and limit unchanged across pages. Reading marks nothing as read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "description": "nextCursor from the previous page; omit for the first page.",
+            "type": "string"
+          },
+          "filter": {
+            "additionalProperties": false,
+            "description": "Criteria to match; they intersect.",
+            "properties": {
+              "before": {
+                "description": "Sent before this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.",
+                "type": "string"
+              },
+              "chatIds": {
+                "description": "Messages in any of these chats, by ID.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "from": {
+                "description": "Sent at or after this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.",
+                "type": "string"
+              },
+              "hasAttachments": {
+                "description": "Whether the message has attachments.",
+                "type": "boolean"
+              },
+              "isFromMe": {
+                "description": "true for messages the user sent, false for received ones.",
+                "type": "boolean"
+              },
+              "query": {
+                "description": "Text anywhere in the message. Ignores case and accents.",
+                "type": "string"
+              },
+              "senders": {
+                "description": "Received messages from any of these addresses: full E.164 phone numbers or email addresses.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "unread": {
+                "description": "true for received messages the user has not read, false for all others.",
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Maximum items in the page, from 1 through 100; defaults to 50.",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "orderBy": {
+            "additionalProperties": false,
+            "properties": {
+              "direction": {
+                "description": "ASC by default when orderBy is given.",
+                "enum": ["ASC", "DESC"],
+                "type": "string"
+              },
+              "field": {
+                "description": "What to sort by.",
+                "enum": ["DATE"],
+                "type": "string"
+              }
+            },
+            "required": ["field"],
+            "type": "object"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "messages_search",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Messages on this page.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "attachments": {
+                  "description": "Files sent with the message. Their content is not served. Omitted when there are none.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "description": "The attachment's GUID, as Messages stores it.",
+                        "type": "string"
+                      },
+                      "isSticker": {
+                        "description": "Whether it is a sticker.",
+                        "type": "boolean"
+                      },
+                      "mimeType": {
+                        "description": "The MIME type, when Messages knows it.",
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "The file name.",
+                        "type": "string"
+                      },
+                      "size": {
+                        "description": "The size in bytes.",
+                        "type": "integer"
+                      }
+                    },
+                    "required": ["id", "size", "isSticker"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "chatId": {
+                  "description": "ID of the chat the message belongs to.",
+                  "type": "string"
+                },
+                "chatTitle": {
+                  "description": "What to call that chat: its name, else its participants.",
+                  "type": "string"
+                },
+                "date": {
+                  "description": "When the message was sent.",
+                  "type": "string"
+                },
+                "dateDelivered": {
+                  "description": "When the message was delivered; often absent.",
+                  "type": "string"
+                },
+                "dateEdited": {
+                  "description": "When the message was last edited or unsent.",
+                  "type": "string"
+                },
+                "dateRead": {
+                  "description": "When the message was read: by the user if received, by the recipient if sent. Absent when unknown, as it is for a recipient who sends no read receipts.",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "The message's GUID, as Messages stores it.",
+                  "type": "string"
+                },
+                "isFromMe": {
+                  "description": "Whether the user sent the message.",
+                  "type": "boolean"
+                },
+                "isRead": {
+                  "description": "Whether the user read a received message, or a read receipt arrived for a sent one.",
+                  "type": "boolean"
+                },
+                "isUnsent": {
+                  "description": "Whether the sender took the message back. Omitted when the sender did not.",
+                  "type": "boolean"
+                },
+                "reactions": {
+                  "description": "Tapbacks on the message, oldest first, without the ones taken back. Omitted when there are none.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "date": {
+                        "description": "When the reaction was sent.",
+                        "type": "string"
+                      },
+                      "emoji": {
+                        "description": "The emoji of an EMOJI tapback.",
+                        "type": "string"
+                      },
+                      "isFromMe": {
+                        "description": "Whether the user reacted.",
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "description": "Which tapback it is.",
+                        "enum": [
+                          "LOVE",
+                          "LIKE",
+                          "DISLIKE",
+                          "LAUGH",
+                          "EMPHASIZE",
+                          "QUESTION",
+                          "EMOJI",
+                          "STICKER",
+                          "UNKNOWN"
+                        ],
+                        "type": "string"
+                      },
+                      "sender": {
+                        "additionalProperties": false,
+                        "description": "Who reacted; absent when the user did.",
+                        "properties": {
+                          "contactId": {
+                            "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The phone number in E.164 form, email address, or short code.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The name of the contact with this address; omitted when Contacts has none.",
+                            "type": "string"
+                          },
+                          "service": {
+                            "description": "The service this address was used on.",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "service"],
+                        "type": "object"
+                      }
+                    },
+                    "required": ["kind", "isFromMe", "date"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "replyToId": {
+                  "description": "ID of the message this one replies to inline.",
+                  "type": "string"
+                },
+                "sender": {
+                  "additionalProperties": false,
+                  "description": "Who sent the message; absent when the user did.",
+                  "properties": {
+                    "contactId": {
+                      "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "The phone number in E.164 form, email address, or short code.",
+                      "type": "string"
+                    },
+                    "name": {
+                      "description": "The name of the contact with this address; omitted when Contacts has none.",
+                      "type": "string"
+                    },
+                    "service": {
+                      "description": "The service this address was used on.",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "service"],
+                  "type": "object"
+                },
+                "service": {
+                  "description": "The service that carried the message, such as iMessage, SMS, or RCS.",
+                  "type": "string"
+                },
+                "subject": {
+                  "description": "The subject line, when one was sent.",
+                  "type": "string"
+                },
+                "text": {
+                  "description": "The text, without formatting; absent for a message of attachments alone and an unsent one.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "chatId",
+                "isFromMe",
+                "service",
+                "date",
+                "isRead"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Cursor for the next page; omitted on the last page.",
+            "type": "string"
+          },
+          "totalCount": {
+            "description": "Number of messages that match, on every page.",
+            "type": "integer"
+          },
+          "warning": {
+            "description": "Why names are missing from this result; omitted when they are not.",
+            "type": "string"
+          }
+        },
+        "required": ["items", "totalCount"],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read one message by ID; returns null when absent.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the message.",
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      },
+      "name": "messages_get",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "attachments": {
+                    "description": "Files sent with the message. Their content is not served. Omitted when there are none.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "description": "The attachment's GUID, as Messages stores it.",
+                          "type": "string"
+                        },
+                        "isSticker": {
+                          "description": "Whether it is a sticker.",
+                          "type": "boolean"
+                        },
+                        "mimeType": {
+                          "description": "The MIME type, when Messages knows it.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "The file name.",
+                          "type": "string"
+                        },
+                        "size": {
+                          "description": "The size in bytes.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["id", "size", "isSticker"],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "chatId": {
+                    "description": "ID of the chat the message belongs to.",
+                    "type": "string"
+                  },
+                  "chatTitle": {
+                    "description": "What to call that chat: its name, else its participants.",
+                    "type": "string"
+                  },
+                  "date": {
+                    "description": "When the message was sent.",
+                    "type": "string"
+                  },
+                  "dateDelivered": {
+                    "description": "When the message was delivered; often absent.",
+                    "type": "string"
+                  },
+                  "dateEdited": {
+                    "description": "When the message was last edited or unsent.",
+                    "type": "string"
+                  },
+                  "dateRead": {
+                    "description": "When the message was read: by the user if received, by the recipient if sent. Absent when unknown, as it is for a recipient who sends no read receipts.",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "The message's GUID, as Messages stores it.",
+                    "type": "string"
+                  },
+                  "isFromMe": {
+                    "description": "Whether the user sent the message.",
+                    "type": "boolean"
+                  },
+                  "isRead": {
+                    "description": "Whether the user read a received message, or a read receipt arrived for a sent one.",
+                    "type": "boolean"
+                  },
+                  "isUnsent": {
+                    "description": "Whether the sender took the message back. Omitted when the sender did not.",
+                    "type": "boolean"
+                  },
+                  "reactions": {
+                    "description": "Tapbacks on the message, oldest first, without the ones taken back. Omitted when there are none.",
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "date": {
+                          "description": "When the reaction was sent.",
+                          "type": "string"
+                        },
+                        "emoji": {
+                          "description": "The emoji of an EMOJI tapback.",
+                          "type": "string"
+                        },
+                        "isFromMe": {
+                          "description": "Whether the user reacted.",
+                          "type": "boolean"
+                        },
+                        "kind": {
+                          "description": "Which tapback it is.",
+                          "enum": [
+                            "LOVE",
+                            "LIKE",
+                            "DISLIKE",
+                            "LAUGH",
+                            "EMPHASIZE",
+                            "QUESTION",
+                            "EMOJI",
+                            "STICKER",
+                            "UNKNOWN"
+                          ],
+                          "type": "string"
+                        },
+                        "sender": {
+                          "additionalProperties": false,
+                          "description": "Who reacted; absent when the user did.",
+                          "properties": {
+                            "contactId": {
+                              "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                              "type": "string"
+                            },
+                            "id": {
+                              "description": "The phone number in E.164 form, email address, or short code.",
+                              "type": "string"
+                            },
+                            "name": {
+                              "description": "The name of the contact with this address; omitted when Contacts has none.",
+                              "type": "string"
+                            },
+                            "service": {
+                              "description": "The service this address was used on.",
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "service"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["kind", "isFromMe", "date"],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "replyToId": {
+                    "description": "ID of the message this one replies to inline.",
+                    "type": "string"
+                  },
+                  "sender": {
+                    "additionalProperties": false,
+                    "description": "Who sent the message; absent when the user did.",
+                    "properties": {
+                      "contactId": {
+                        "description": "Identifier of that contact's stored card, as CNContact.identifier reports it.",
+                        "type": "string"
+                      },
+                      "id": {
+                        "description": "The phone number in E.164 form, email address, or short code.",
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "The name of the contact with this address; omitted when Contacts has none.",
+                        "type": "string"
+                      },
+                      "service": {
+                        "description": "The service this address was used on.",
+                        "type": "string"
+                      }
+                    },
+                    "required": ["id", "service"],
+                    "type": "object"
+                  },
+                  "service": {
+                    "description": "The service that carried the message, such as iMessage, SMS, or RCS.",
+                    "type": "string"
+                  },
+                  "subject": {
+                    "description": "The subject line, when one was sent.",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "The text, without formatting; absent for a message of attachments alone and an unsent one.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "chatId",
+                  "isFromMe",
+                  "service",
+                  "date",
+                  "isRead"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The message, or null when absent."
+          },
+          "warning": {
+            "description": "Why names are missing from this result; omitted when they are not.",
+            "type": "string"
+          }
+        },
+        "required": ["message"],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Count the chats and messages in the history, and the unread ones.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "messages_summary",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "chats": {
+            "description": "Chats in the history, empty ones included.",
+            "type": "integer"
+          },
+          "messages": {
+            "description": "Messages in those chats.",
+            "type": "integer"
+          },
+          "unreadChats": {
+            "description": "Chats with anything unread.",
+            "type": "integer"
+          },
+          "unreadMessages": {
+            "description": "Received messages and tapbacks the user has not read, as Messages counts them.",
+            "type": "integer"
+          }
+        },
+        "required": ["chats", "messages", "unreadChats", "unreadMessages"],
+        "type": "object"
+      }
+    }
+  ]
+}
