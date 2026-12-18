@@ -414,7 +414,7 @@ private final class ToolOutcome: @unchecked Sendable {
       ProtocolVersionValidator(),
     ])
   let server = Server(
-    name: "apple-messages-server", version: "0.0.0",
+    name: "apple-messages-server", version: "0.1.0",
     capabilities: .init(tools: .init(listChanged: false)))
   await server.setHandler(for: ListTools.self) { params, _ in
     guard params.cursor == nil else { throw MCPError.invalidParams("Tool catalog has no cursor") }
