@@ -1,8 +1,7 @@
 # Server
 
 Requires macOS 15+. Serves `POST /graphql`, `POST /mcp`, and `GET /metrics`.
-`swift build -c release` produces `.build/release/apple-messages-server`. Building
-needs the macOS 27.3 SDK.
+`swift build -c release` produces `.build/release/apple-messages-server`.
 
 ## Setup
 

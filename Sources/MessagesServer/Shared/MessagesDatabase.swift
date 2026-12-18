@@ -1,6 +1,6 @@
+import CSQLite
 import Darwin
 import Foundation
-import SQLite3
 
 // Messages has no framework for its history, so reads go to its SQLite database. Only
 // Sendable records leave this file's queue.

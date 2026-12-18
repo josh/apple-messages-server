@@ -95,11 +95,20 @@ func hasMessagesControl(prompt: Bool = false) -> Bool {
   // The header's kAXTrustedCheckOptionPrompt is a global variable, which Swift's
   // concurrency checks reject; this is its value.
   var options: [String: Any] = ["AXTrustedCheckOptionPrompt": prompt]
-  if #available(macOS 27.3, *) {
-    options[kAXTrustedCheckOptionTargetBundleIdentifier as String] = messagesBundleID
-  }
+  if let target = targetBundleOption { options[target] = messagesBundleID }
   return AXIsProcessTrustedWithOptions(options as CFDictionary)
 }
+
+// kAXTrustedCheckOptionTargetBundleIdentifier, which macOS 27.3 added. Looked up by name so
+// that older SDKs, which do not declare it, can build the server; nil on an older macOS.
+private let targetBundleOption: String? = {
+  let anyImage = UnsafeMutableRawPointer(bitPattern: -2)  // RTLD_DEFAULT
+  guard let symbol = dlsym(anyImage, "kAXTrustedCheckOptionTargetBundleIdentifier") else {
+    return nil
+  }
+  return symbol.load(as: CFString.self) as String
+}()
+
 private func accessibilityRequired(_ action: String) -> ServerError {
   // Asks macOS. Before 27.3 it shows a dialog; since then the request is at most listed in
   // System Settings, so the message has to say where to go.
