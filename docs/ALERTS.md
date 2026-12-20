@@ -40,9 +40,10 @@ permission it needs):
 
 1. A chat already in the requested state is returned as it is. Messages is not opened.
 2. Messages comes to the front and the link selects the chat.
-3. The server presses Hide Alerts in the Conversation menu once. The command is a
-   toggle whose identifier is `toggleHideAlerts:`, so pressing it again would undo the
-   change.
+3. The server presses Hide Alerts in the Conversation menu once, by its identifier
+   `hide_alerts`. The command is a toggle, so pressing it again would undo the change.
+   With Messages in the background its menu names commands by selector instead, such as
+   `toggleHideAlerts:`, and disables them.
 4. The server reads the preferences until they show the new state, and fails with
    `WRITE_FAILED` when they do not within five seconds.
 
@@ -52,7 +53,8 @@ There is no fallback without the permission: the request fails with `NOT_AUTHORI
 
 - Opening the chat can mark it read and send a read receipt, as it does for a person,
   while someone is using the Mac. A sent receipt cannot be taken back.
-- Menu identifiers differ between macOS versions. On another version the command may
-  not be found, and the request fails with `WRITE_FAILED` without changing anything.
+- The menu commands are found by identifiers that look derived from their English
+  titles, as for [read state](READSTATE.md). When the command is not found, the request
+  fails with `WRITE_FAILED` without changing anything.
 - Turning alerts back on for a chat matched only through `original_group_id` is
   untested.

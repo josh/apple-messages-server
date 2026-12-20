@@ -18,8 +18,6 @@ private let activationLimit = Duration.seconds(10)
 private let activationSettle = Duration.milliseconds(500)
 private let changeLimit = Duration.seconds(5)
 private let pollInterval = Duration.milliseconds(200)
-// The Conversation menu's Hide Alerts command, which toggles; as seen on macOS 26.7.
-private let hideAlertsCommands = ["toggleHideAlerts:"]
 
 // The changes a client may make to a chat.
 struct ChatPatch: Decodable, Sendable {
@@ -97,7 +95,7 @@ private func setUnread(_ unread: Bool, chat id: String) async throws -> ChatReco
     if isDone(chat) { return chat }
     // Checked again right before the press, in case the user selected another chat.
     if canUseMenu && isSelected(id) {
-      pressMenuItem([unread ? "mark_as_unread" : "mark_as_read"])
+      pressMenuItem(unread ? "mark_as_unread" : "mark_as_read")
     }
     return nil
   }
@@ -122,11 +120,12 @@ private func setMuted(_ muted: Bool, chat id: String) async throws -> ChatRecord
     throw ServerError.writeFailed("Messages did not open the chat; nothing was changed")
   }
   // The command toggles, so it is pressed once: a second press would undo the first. It
-  // is enabled a moment after Messages comes to the front.
+  // is enabled a moment after Messages comes to the front; in the background Messages
+  // names its commands by selector, such as toggleHideAlerts:, and disables them.
   let pressed = try await poll(for: changeLimit) { () -> Bool? in
     if try await currentChat(id).muted == muted { return true }
     // Checked again right before the press, in case the user selected another chat.
-    return isSelected(id) && pressMenuItem(hideAlertsCommands) ? true : nil
+    return isSelected(id) && pressMenuItem("hide_alerts") ? true : nil
   }
   guard pressed != nil else {
     throw ServerError.writeFailed(
@@ -223,11 +222,11 @@ private func isSelected(_ id: String) -> Bool {
   return selected?.hasSuffix("-" + id) == true
 }
 
-// Presses a command of the menu bar by the first of its identifiers that Messages has;
-// they differ between macOS versions. Messages has the command only while it applies to
-// the selected chat, so a missing one is not an error. Returns whether it pressed one.
+// Presses a command of the menu bar by its identifier. Messages has the command only
+// while it applies to the selected chat, so a missing one is not an error. Returns
+// whether it pressed the command.
 @discardableResult
-private func pressMenuItem(_ identifiers: [String]) -> Bool {
+private func pressMenuItem(_ identifier: String) -> Bool {
   guard
     let app = NSRunningApplication.runningApplications(withBundleIdentifier: messagesBundleID)
       .first
@@ -248,9 +247,7 @@ private func pressMenuItem(_ identifiers: [String]) -> Bool {
   // Menu bar, its menus, and their items.
   let items = children(bar as! AXUIElement).flatMap(children).flatMap(children)
   guard
-    let item = items.first(where: {
-      (attribute($0, "AXIdentifier") as? String).map(identifiers.contains) == true
-    }),
+    let item = items.first(where: { attribute($0, "AXIdentifier") as? String == identifier }),
     attribute(item, kAXEnabledAttribute) as? Bool == true
   else { return false }
   return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
