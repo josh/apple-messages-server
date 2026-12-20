@@ -68,6 +68,11 @@ input ChatFilter {
   unread: Boolean
 
   """
+  true for chats with Hide Alerts on; false for the others.
+  """
+  muted: Boolean
+
+  """
   Newest message at or after this RFC 3339 timestamp or YYYY-MM-DD day in the host zone.
   """
   activeFrom: String
@@ -177,6 +182,11 @@ type Chat {
   Received messages and tapbacks the user has not read, as Messages counts them.
   """
   unreadCount: Int!
+
+  """
+  Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it.
+  """
+  muted: Boolean!
 
   """
   When the newest message was sent; absent in an empty chat.
@@ -519,7 +529,7 @@ type Summary {
 
 type Mutation {
   """
-  Mark a chat read or unread and return it as Messages then has it. This opens the chat in Messages, launching it when needed. Marking read can send the sender a read receipt, which cannot be taken back. A chat already in that state is left alone.
+  Mark a chat read or unread, or turn Hide Alerts on or off, and return it as Messages then has it. This opens the chat in Messages, launching it when needed. Marking read can send the sender a read receipt, which cannot be taken back, and so can opening the chat while someone uses the Mac. A chat already in that state is left alone.
   """
   updateChat(id: ID!, patch: ChatPatch!): Chat
 }
@@ -532,4 +542,9 @@ input ChatPatch {
   false marks everything in the chat read. true marks the chat unread, as Mark as Unread does in Messages: its last received message or tapback becomes unread.
   """
   unread: Boolean
+
+  """
+  true turns Hide Alerts on for the chat, false turns it off, as the Conversation menu does in Messages.
+  """
+  muted: Boolean
 }

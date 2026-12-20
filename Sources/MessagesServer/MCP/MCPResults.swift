@@ -99,9 +99,10 @@ struct MCPChat: Encodable {
   let name: String?
   let participants: [MCPHandle]
   let unreadCount: Int
+  let muted: Bool
   let lastMessage: MCPMessage?
   enum CodingKeys: CodingKey {
-    case id, kind, service, title, name, participants, unreadCount, lastMessage
+    case id, kind, service, title, name, participants, unreadCount, muted, lastMessage
   }
   init(_ chat: ChatRecord, _ names: NameLookup) {
     id = chat.id
@@ -111,6 +112,7 @@ struct MCPChat: Encodable {
     name = chat.name
     participants = chat.participants.map { MCPHandle($0, names) }
     unreadCount = chat.unreadCount
+    muted = chat.muted
     lastMessage = chat.lastMessage.map { MCPMessage($0, names) }
   }
 }

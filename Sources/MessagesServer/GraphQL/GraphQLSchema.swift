@@ -149,6 +149,7 @@ func makeSchema() throws -> GraphQLSchema {
         "services": input(list(GraphQLString), Chats.services),
         "participants": input(list(GraphQLString), Chats.participants),
         "unread": input(GraphQLBoolean, Chats.unread),
+        "muted": input(GraphQLBoolean, Chats.muted),
         "activeFrom": input(GraphQLString, Chats.activeFrom),
         "activeBefore": input(GraphQLString, Chats.activeBefore),
       ]), order: try order("ChatOrder", chatSortField))
@@ -292,6 +293,7 @@ func makeSchema() throws -> GraphQLSchema {
         GraphQLNonNull(list(handle)), \ChatRecord.participants,
         description: FieldDocs.Chat.participants),
       "unreadCount": field(int, \ChatRecord.unreadCount, description: FieldDocs.Chat.unreadCount),
+      "muted": field(boolean, \ChatRecord.muted, description: FieldDocs.Chat.muted),
       "lastMessageDate": field(
         dateTime, { (chat: ChatRecord) in (chat.lastMessage?.date).map(timestamp) },
         description: FieldDocs.Chat.lastMessageDate),
@@ -336,7 +338,10 @@ func makeSchema() throws -> GraphQLSchema {
     ])
   let chatPatch = try GraphQLInputObjectType(
     name: "ChatPatch", description: FieldDocs.ChatPatch.patch,
-    fields: ["unread": input(GraphQLBoolean, FieldDocs.ChatPatch.unread)])
+    fields: [
+      "unread": input(GraphQLBoolean, FieldDocs.ChatPatch.unread),
+      "muted": input(GraphQLBoolean, FieldDocs.ChatPatch.muted),
+    ])
   let mutation = try GraphQLObjectType(
     name: "Mutation",
     fields: [

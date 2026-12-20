@@ -58,6 +58,7 @@ struct ChatRecord: Sendable {
   // The address of a direct chat, or an opaque identifier for a group.
   let identifier: String
   let unreadCount: Int
+  let muted: Bool
   var participants: [HandleRecord] = []
   var lastMessage: MessageRecord?
 }

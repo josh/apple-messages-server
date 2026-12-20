@@ -56,7 +56,7 @@ struct ChatSearch: Sendable {
   var query: String?
   var kinds: [ChatKind]?
   var services, participants: [String]?
-  var unread: Bool?
+  var unread, muted: Bool?
   var activeFrom, activeBefore: String?
   var order = ChatSortField.lastMessageDate
   var direction = SortDirection.descending
@@ -88,6 +88,7 @@ struct ChatSearch: Sendable {
     }
     if let participants { conditions.add(hasParticipant, .list(participants)) }
     if let unread { conditions.add(unread ? "unread_count > 0" : "unread_count = 0") }
+    if let muted { conditions.add(muted ? "muted" : "NOT muted") }
     conditions.add("last_date", from: active.from, before: active.before)
     return conditions
   }

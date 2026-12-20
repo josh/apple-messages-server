@@ -10,6 +10,8 @@ enum FieldDocs {
     static let participants = "Everyone in the chat except the user."
     static let unreadCount =
       "Received messages and tapbacks the user has not read, as Messages counts them."
+    static let muted =
+      "Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it."
     static let lastMessageDate = "When the newest message was sent; absent in an empty chat."
     static let lastMessage = "The newest message; absent in an empty chat."
   }
@@ -79,6 +81,7 @@ enum FieldDocs {
       "Chats with any of these addresses: full E.164 phone numbers or email addresses."
     static let unread =
       "true for chats with anything unread, tapbacks included; false for the others."
+    static let muted = "true for chats with Hide Alerts on; false for the others."
     static let activeFrom =
       "Newest message at or after this RFC 3339 timestamp or YYYY-MM-DD day in the host zone."
     static let activeBefore =
@@ -86,10 +89,12 @@ enum FieldDocs {
   }
   enum ChatPatch {
     static let update =
-      "Mark a chat read or unread and return it as Messages then has it. This opens the chat in Messages, launching it when needed. Marking read can send the sender a read receipt, which cannot be taken back. A chat already in that state is left alone."
+      "Mark a chat read or unread, or turn Hide Alerts on or off, and return it as Messages then has it. This opens the chat in Messages, launching it when needed. Marking read can send the sender a read receipt, which cannot be taken back, and so can opening the chat while someone uses the Mac. A chat already in that state is left alone."
     static let patch = "Fields to change; at least one."
     static let unread =
       "false marks everything in the chat read. true marks the chat unread, as Mark as Unread does in Messages: its last received message or tapback becomes unread."
+    static let muted =
+      "true turns Hide Alerts on for the chat, false turns it off, as the Conversation menu does in Messages."
   }
   enum MessageFilter {
     static let query = "Text anywhere in the message. Ignores case and accents."

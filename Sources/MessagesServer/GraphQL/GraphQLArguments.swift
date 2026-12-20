@@ -12,7 +12,7 @@ struct GraphQLChatSearch: Decodable {
     let query: String?
     let kinds: [ChatKind]?
     let services, participants: [String]?
-    let unread: Bool?
+    let unread, muted: Bool?
     let activeFrom, activeBefore: String?
   }
   struct Order: Decodable {
@@ -28,6 +28,7 @@ struct GraphQLChatSearch: Decodable {
       search.services = filter.services
       search.participants = filter.participants
       search.unread = filter.unread
+      search.muted = filter.muted
       search.activeFrom = filter.activeFrom
       search.activeBefore = filter.activeBefore
     }

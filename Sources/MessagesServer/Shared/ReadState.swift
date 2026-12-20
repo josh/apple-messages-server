@@ -2,12 +2,14 @@ import AppKit
 import ApplicationServices
 import Foundation
 
-// Marks a chat read or unread by driving Messages. There is no public API for it, and
-// the Messages daemon refuses clients without Apple's entitlements. Writing is_read to
-// the database is not an option: the change would not sync and Messages would not see it.
+// Marks a chat read or unread, and turns Hide Alerts on or off, by driving Messages.
+// There is no public API for either, and the Messages daemon refuses clients without
+// Apple's entitlements. Writing is_read to the database or the Hide Alerts list to
+// Messages' preferences is not an option: the change would not sync, and Messages would
+// not see it.
 //
 // A link opens the chat, and a command in the Conversation menu changes its state. See
-// docs/READSTATE.md for what was observed.
+// docs/READSTATE.md and docs/ALERTS.md for what was observed.
 private let messagesBundleID = "com.apple.MobileSMS"
 // Launching Messages takes a few seconds; a running one selects a chat in under one.
 private let selectionLimit = Duration.seconds(15)
@@ -16,13 +18,17 @@ private let activationLimit = Duration.seconds(10)
 private let activationSettle = Duration.milliseconds(500)
 private let changeLimit = Duration.seconds(5)
 private let pollInterval = Duration.milliseconds(200)
+// The Conversation menu's Hide Alerts command, which toggles; as seen on macOS 26.7.
+private let hideAlertsCommands = ["toggleHideAlerts:"]
 
 // The changes a client may make to a chat.
 struct ChatPatch: Decodable, Sendable {
-  let unread: InputField<Bool>
-  enum CodingKeys: String, CodingKey, CaseIterable { case unread }
+  let unread, muted: InputField<Bool>
+  enum CodingKeys: String, CodingKey, CaseIterable { case unread, muted }
   init(from decoder: Decoder) throws {
-    unread = try decoder.inputContainer(keyedBy: CodingKeys.self).field(.unread)
+    let c = try decoder.inputContainer(keyedBy: CodingKeys.self)
+    unread = try c.field(.unread)
+    muted = try c.field(.muted)
   }
 }
 
@@ -43,10 +49,23 @@ private let queue = ReadStateQueue()
 
 // Applies the patch and returns the chat as the database then has it.
 func updateChat(id: String, patch: ChatPatch) async throws -> ChatRecord {
-  guard let unread = patch.unread.value else {
-    throw ServerError.invalidArgument("patch must set unread to true or false")
+  let fields = [("unread", patch.unread), ("muted", patch.muted)]
+  if let (name, _) = fields.first(where: { if case .null = $0.1 { true } else { false } }) {
+    throw ServerError.invalidArgument("\(name) must be true or false")
   }
-  return try await queue.run { try await setUnread(unread, chat: id) }
+  let unread = patch.unread.value
+  let muted = patch.muted.value
+  guard unread != nil || muted != nil else {
+    throw ServerError.invalidArgument("patch must set unread or muted to true or false")
+  }
+  // Alerts first: opening the chat for them can mark it read, which a requested unread
+  // then undoes.
+  return try await queue.run {
+    var chat: ChatRecord?
+    if let muted { chat = try await setMuted(muted, chat: id) }
+    if let unread { chat = try await setUnread(unread, chat: id) }
+    return chat!
+  }
 }
 
 private func currentChat(_ id: String) async throws -> ChatRecord {
@@ -77,7 +96,9 @@ private func setUnread(_ unread: Bool, chat id: String) async throws -> ChatReco
     let chat = try await currentChat(id)
     if isDone(chat) { return chat }
     // Checked again right before the press, in case the user selected another chat.
-    if canUseMenu && isSelected(id) { pressMenuItem(unread ? "mark_as_unread" : "mark_as_read") }
+    if canUseMenu && isSelected(id) {
+      pressMenuItem([unread ? "mark_as_unread" : "mark_as_read"])
+    }
     return nil
   }
   if let changed { return changed }
@@ -87,6 +108,36 @@ private func setUnread(_ unread: Bool, chat id: String) async throws -> ChatReco
     )
   }
   throw ServerError.writeFailed("Messages opened the chat but did not mark it \(state)")
+}
+
+private func setMuted(_ muted: Bool, chat id: String) async throws -> ChatRecord {
+  let chat = try await currentChat(id)
+  if chat.muted == muted { return chat }
+  let action = muted ? "Hiding alerts" : "Showing alerts"
+  guard hasMessagesControl() else { throw accessibilityRequired(action) }
+
+  try await open(chat)
+  let selected = try await poll(for: selectionLimit) { isSelected(id) ? true : nil } != nil
+  guard selected else {
+    throw ServerError.writeFailed("Messages did not open the chat; nothing was changed")
+  }
+  // The command toggles, so it is pressed once: a second press would undo the first. It
+  // is enabled a moment after Messages comes to the front.
+  let pressed = try await poll(for: changeLimit) { () -> Bool? in
+    if try await currentChat(id).muted == muted { return true }
+    // Checked again right before the press, in case the user selected another chat.
+    return isSelected(id) && pressMenuItem(hideAlertsCommands) ? true : nil
+  }
+  guard pressed != nil else {
+    throw ServerError.writeFailed(
+      "Messages did not offer Hide Alerts for the chat; nothing was changed")
+  }
+  let changed = try await poll(for: changeLimit) { () -> ChatRecord? in
+    let chat = try await currentChat(id)
+    return chat.muted == muted ? chat : nil
+  }
+  if let changed { return changed }
+  throw ServerError.writeFailed("\(action) was requested, but Messages did not save the change")
 }
 
 // Whether the user lets this process use Messages' menus. From macOS 27.3 that can be
@@ -172,13 +223,15 @@ private func isSelected(_ id: String) -> Bool {
   return selected?.hasSuffix("-" + id) == true
 }
 
-// Presses a command of the menu bar by its identifier. Messages has the command only
-// while it applies to the selected chat, so a missing one is not an error.
-private func pressMenuItem(_ identifier: String) {
+// Presses a command of the menu bar by the first of its identifiers that Messages has;
+// they differ between macOS versions. Messages has the command only while it applies to
+// the selected chat, so a missing one is not an error. Returns whether it pressed one.
+@discardableResult
+private func pressMenuItem(_ identifiers: [String]) -> Bool {
   guard
     let app = NSRunningApplication.runningApplications(withBundleIdentifier: messagesBundleID)
       .first
-  else { return }
+  else { return false }
   let element = AXUIElementCreateApplication(app.processIdentifier)
   AXUIElementSetMessagingTimeout(element, 5)
   func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
@@ -191,12 +244,14 @@ private func pressMenuItem(_ identifier: String) {
   }
   guard let bar = attribute(element, kAXMenuBarAttribute),
     CFGetTypeID(bar) == AXUIElementGetTypeID()
-  else { return }
+  else { return false }
   // Menu bar, its menus, and their items.
   let items = children(bar as! AXUIElement).flatMap(children).flatMap(children)
   guard
-    let item = items.first(where: { attribute($0, "AXIdentifier") as? String == identifier }),
+    let item = items.first(where: {
+      (attribute($0, "AXIdentifier") as? String).map(identifiers.contains) == true
+    }),
     attribute(item, kAXEnabledAttribute) as? Bool == true
-  else { return }
-  AXUIElementPerformAction(item, kAXPressAction as CFString)
+  else { return false }
+  return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
 }

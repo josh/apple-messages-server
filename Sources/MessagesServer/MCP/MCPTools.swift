@@ -175,8 +175,9 @@ private func toolsCatalog() -> [Tool] {
       .name: describe(string, FieldDocs.Chat.name),
       .participants: describe(array(handle), FieldDocs.Chat.participants),
       .unreadCount: describe(integer, FieldDocs.Chat.unreadCount),
+      .muted: describe(boolean, FieldDocs.Chat.muted),
       .lastMessage: describe(message, FieldDocs.Chat.lastMessage),
-    ], required: [.id, .kind, .service, .title, .participants, .unreadCount])
+    ], required: [.id, .kind, .service, .title, .participants, .unreadCount, .muted])
   let chatFilter = schema(
     ChatSearchArguments.Filter.CodingKeys.self,
     [
@@ -186,6 +187,7 @@ private func toolsCatalog() -> [Tool] {
       .services: describe(array(string), FieldDocs.ChatFilter.services),
       .participants: describe(array(string), FieldDocs.ChatFilter.participants),
       .unread: describe(boolean, FieldDocs.ChatFilter.unread),
+      .muted: describe(boolean, FieldDocs.ChatFilter.muted),
       .activeFrom: describe(string, FieldDocs.ChatFilter.activeFrom),
       .activeBefore: describe(string, FieldDocs.ChatFilter.activeBefore),
     ])
@@ -234,7 +236,10 @@ private func toolsCatalog() -> [Tool] {
           .patch: describe(
             schema(
               ChatPatch.CodingKeys.self,
-              [.unread: describe(boolean, FieldDocs.ChatPatch.unread)]),
+              [
+                .unread: describe(boolean, FieldDocs.ChatPatch.unread),
+                .muted: describe(boolean, FieldDocs.ChatPatch.muted),
+              ]),
             FieldDocs.ChatPatch.patch),
         ], required: [.id, .patch]),
       annotations: .init(

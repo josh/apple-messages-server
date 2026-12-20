@@ -192,7 +192,10 @@ final class MessagesDatabase {
   }
 }
 private let requiredColumns: KeyValuePairs<String, [String]> = [
-  "chat": ["guid", "style", "chat_identifier", "service_name", "display_name"],
+  "chat": [
+    "guid", "style", "chat_identifier", "service_name", "display_name", "group_id",
+    "original_group_id",
+  ],
   "handle": ["id", "service"],
   "message": [
     "guid", "text", "attributedBody", "subject", "service", "handle_id", "date", "date_read",

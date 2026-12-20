@@ -24,12 +24,13 @@ The server requires `rw` for any tool without `readOnlyHint: true`.
 | ------------------ | --------------------------------------------------------------- |
 | `chats_search`     | Chats with their participants, unread count, and newest message |
 | `chats_get`        | One chat                                                        |
-| `chats_update`     | The chat, after marking it read or unread                       |
+| `chats_update`     | The chat, after marking it read or unread or hiding alerts      |
 | `messages_search`  | Messages with their reactions and attachments                   |
 | `messages_get`     | One message                                                     |
 | `messages_summary` | Counts across the history                                       |
 
-Only `chats_update` changes anything or opens Messages; see [Read state](READSTATE.md).
+Only `chats_update` changes anything or opens Messages; see [Read state](READSTATE.md)
+and [Hide Alerts](ALERTS.md).
 
 To read a conversation, find its chat with `chats_search`, then pass its ID to
 `messages_search` in `chatIds`.

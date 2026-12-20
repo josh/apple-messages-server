@@ -35,6 +35,10 @@
                 },
                 "type": "array"
               },
+              "muted": {
+                "description": "true for chats with Hide Alerts on; false for the others.",
+                "type": "boolean"
+              },
               "participants": {
                 "description": "Chats with any of these addresses: full E.164 phone numbers or email addresses.",
                 "items": {
@@ -295,6 +299,10 @@
                   ],
                   "type": "object"
                 },
+                "muted": {
+                  "description": "Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it.",
+                  "type": "boolean"
+                },
                 "name": {
                   "description": "The name given to a group; absent when nobody named it.",
                   "type": "string"
@@ -345,7 +353,8 @@
                 "service",
                 "title",
                 "participants",
-                "unreadCount"
+                "unreadCount",
+                "muted"
               ],
               "type": "object"
             },
@@ -593,6 +602,10 @@
                     ],
                     "type": "object"
                   },
+                  "muted": {
+                    "description": "Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it.",
+                    "type": "boolean"
+                  },
                   "name": {
                     "description": "The name given to a group; absent when nobody named it.",
                     "type": "string"
@@ -643,7 +656,8 @@
                   "service",
                   "title",
                   "participants",
-                  "unreadCount"
+                  "unreadCount",
+                  "muted"
                 ],
                 "type": "object"
               },
@@ -669,7 +683,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Mark a chat read or unread and return it as Messages then has it. This opens the chat in Messages, launching it when needed. Marking read can send the sender a read receipt, which cannot be taken back. A chat already in that state is left alone.",
+      "description": "Mark a chat read or unread, or turn Hide Alerts on or off, and return it as Messages then has it. This opens the chat in Messages, launching it when needed. Marking read can send the sender a read receipt, which cannot be taken back, and so can opening the chat while someone uses the Mac. A chat already in that state is left alone.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -681,6 +695,10 @@
             "additionalProperties": false,
             "description": "Fields to change; at least one.",
             "properties": {
+              "muted": {
+                "description": "true turns Hide Alerts on for the chat, false turns it off, as the Conversation menu does in Messages.",
+                "type": "boolean"
+              },
               "unread": {
                 "description": "false marks everything in the chat read. true marks the chat unread, as Mark as Unread does in Messages: its last received message or tapback becomes unread.",
                 "type": "boolean"
@@ -898,6 +916,10 @@
                 ],
                 "type": "object"
               },
+              "muted": {
+                "description": "Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it.",
+                "type": "boolean"
+              },
               "name": {
                 "description": "The name given to a group; absent when nobody named it.",
                 "type": "string"
@@ -948,7 +970,8 @@
               "service",
               "title",
               "participants",
-              "unreadCount"
+              "unreadCount",
+              "muted"
             ],
             "type": "object"
           },

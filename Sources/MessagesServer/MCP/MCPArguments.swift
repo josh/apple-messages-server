@@ -57,7 +57,7 @@ struct ChatSearchArguments: Decodable {
   struct Filter: Decodable {
     var search = ChatSearch()
     enum CodingKeys: String, CodingKey, CaseIterable {
-      case query, kinds, services, participants, unread, activeFrom, activeBefore
+      case query, kinds, services, participants, unread, muted, activeFrom, activeBefore
     }
     init(from decoder: Decoder) throws {
       let c = try decoder.inputContainer(keyedBy: CodingKeys.self)
@@ -66,6 +66,7 @@ struct ChatSearchArguments: Decodable {
       search.services = try c.decodeIfPresent([String].self, forKey: .services)
       search.participants = try c.decodeIfPresent([String].self, forKey: .participants)
       search.unread = try c.decodeIfPresent(Bool.self, forKey: .unread)
+      search.muted = try c.decodeIfPresent(Bool.self, forKey: .muted)
       search.activeFrom = try c.decodeIfPresent(String.self, forKey: .activeFrom)
       search.activeBefore = try c.decodeIfPresent(String.self, forKey: .activeBefore)
     }

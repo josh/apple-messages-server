@@ -27,7 +27,10 @@ extension MessagesDatabase {
   private typealias ChatRow = (rowID: Int, lastMessageRowID: Int?, record: ChatRecord)
 
   private func chatRows(_ conditions: Conditions, orderBy: String) throws -> [ChatRow] {
-    try rows(
+    // Messages files Hide Alerts under the group ID a chat had when it was set, which
+    // an older copy of the same conversation keeps as original_group_id.
+    let muted = SQLValue.list(mutedGroupIDs())
+    return try rows(
       """
       WITH unread AS (
         SELECT j.chat_id, count(*) AS n
@@ -35,7 +38,9 @@ extension MessagesDatabase {
         WHERE \(isUnread) GROUP BY j.chat_id
       )
       SELECT c.ROWID, c.guid, c.style, c.service_name, c.display_name, c.chat_identifier,
-        coalesce(unread.n, 0) AS unread_count, last.ROWID, last.date AS last_date
+        coalesce(unread.n, 0) AS unread_count, last.ROWID, last.date AS last_date,
+        (coalesce(c.group_id, '') IN (SELECT value FROM json_each(?))
+          OR coalesce(c.original_group_id, '') IN (SELECT value FROM json_each(?))) AS muted
       FROM chat c
       LEFT JOIN unread ON unread.chat_id = c.ROWID
       LEFT JOIN message last ON last.ROWID = (
@@ -44,7 +49,7 @@ extension MessagesDatabase {
         ORDER BY j.message_date DESC, j.message_id DESC LIMIT 1
       )
       WHERE \(conditions.sql) ORDER BY \(orderBy)
-      """, conditions.values
+      """, [muted, muted] + conditions.values
     ) { row in
       let last = row.integer(7)
       return (
@@ -52,7 +57,7 @@ extension MessagesDatabase {
         record: ChatRecord(
           id: row.requiredText(1), kind: ChatKind(style: row.integer(2)),
           service: row.requiredText(3), name: row.text(4), identifier: row.requiredText(5),
-          unreadCount: row.integer(6))
+          unreadCount: row.integer(6), muted: row.boolean(9))
       )
     }
   }
