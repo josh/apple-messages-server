@@ -300,7 +300,7 @@
                   "type": "object"
                 },
                 "muted": {
-                  "description": "Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it.",
+                  "description": "Whether Hide Alerts is on for the chat on this Mac. It is set per device and does not sync.",
                   "type": "boolean"
                 },
                 "name": {
@@ -603,7 +603,7 @@
                     "type": "object"
                   },
                   "muted": {
-                    "description": "Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it.",
+                    "description": "Whether Hide Alerts is on for the chat on this Mac. It is set per device and does not sync.",
                     "type": "boolean"
                   },
                   "name": {
@@ -917,7 +917,7 @@
                 "type": "object"
               },
               "muted": {
-                "description": "Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it.",
+                "description": "Whether Hide Alerts is on for the chat on this Mac. It is set per device and does not sync.",
                 "type": "boolean"
               },
               "name": {

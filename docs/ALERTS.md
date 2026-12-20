@@ -26,15 +26,15 @@ CKDNDListKey => {
 The server reads the domain through `CFPreferences` on every chat query, so a change
 shows up as soon as Messages saves it.
 
-The value is what Messages on this Mac last saved. Messages keeps the list in memory
-and writes the whole of it when it changes here; before the first change, the domain
-held no list even though several chats had Hide Alerts on. A change made on another
-device has not been checked.
+Hide Alerts is local to each device and does not sync, so the list covers this Mac
+only; a chat muted on an iPhone is not muted here. Messages keeps the list in memory
+and writes the whole of it when it changes; before the first change, the domain held
+no list even though several chats had Hide Alerts on.
 
 ## Changing it
 
-Writing the list would not work: Messages would overwrite it on its next change, and
-the change would not sync. The server drives Messages instead, the same way it marks a
+Writing the list would not work: Messages would not see the change and would overwrite
+it on its next one. The server drives Messages instead, the same way it marks a
 chat read (see [Read state](READSTATE.md) for the link, the selection check, and the
 permission it needs):
 

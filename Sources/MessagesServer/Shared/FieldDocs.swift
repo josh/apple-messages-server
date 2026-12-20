@@ -11,7 +11,7 @@ enum FieldDocs {
     static let unreadCount =
       "Received messages and tapbacks the user has not read, as Messages counts them."
     static let muted =
-      "Whether Hide Alerts is on for the chat, as Messages on this Mac last saved it."
+      "Whether Hide Alerts is on for the chat on this Mac. It is set per device and does not sync."
     static let lastMessageDate = "When the newest message was sent; absent in an empty chat."
     static let lastMessage = "The newest message; absent in an empty chat."
   }

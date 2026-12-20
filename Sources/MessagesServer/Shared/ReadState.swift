@@ -4,9 +4,9 @@ import Foundation
 
 // Marks a chat read or unread, and turns Hide Alerts on or off, by driving Messages.
 // There is no public API for either, and the Messages daemon refuses clients without
-// Apple's entitlements. Writing is_read to the database or the Hide Alerts list to
-// Messages' preferences is not an option: the change would not sync, and Messages would
-// not see it.
+// Apple's entitlements. Writing is_read to the database is not an option: the change
+// would not sync, and Messages would not see it. Nor is writing the Hide Alerts list to
+// Messages' preferences: Messages keeps it in memory and would overwrite it.
 //
 // A link opens the chat, and a command in the Conversation menu changes its state. See
 // docs/READSTATE.md and docs/ALERTS.md for what was observed.
